@@ -24,7 +24,8 @@ Site link: https://gnotesamsung7-hue.github.io/gabrielfpv/
 
 1. Look at the flight screen at the top of the page.
 2. Tap **CINE**. Real cinewhoop goggles footage plays from YouTube. (Inside Claude, a simulated goggles screen shows instead.)
-3. Tap **CHASE · Sports Mode**. Real goggles footage of a car chase plays, with the real speed, height and battery readout.
+3. Tap **OUTDOOR · Cinewhoop**. Real outdoor cinewhoop goggles footage plays.
+4. Tap **CHASE · Sports Mode**. Real goggles footage of a car chase plays, with the real speed, height and battery readout.
 
 In CINE, the numbers are a demo. They show speed, height, battery, flight time and video signal.
 
@@ -45,6 +46,24 @@ GabrielFPV offers a free 15-second teaser video before you book. It's for indoor
 4. Tap **Copy Flight Brief to Clipboard** or **Send via Email**.
 
 The teaser box greys out for **Motorsport & Rally Chase** or **Out-of-Town Luzon**.
+
+## FPV Quick-Shot Pack (₱2,999)
+
+The budget package for a quick outdoor cinewhoop session.
+
+Includes:
+- 1.5 hours max on-site (or 3 battery packs)
+- Raw unedited footage only (or 1 raw 30s uncut fly-through)
+- Within 10 km of base (Quezon City)
+- Off-peak hours only (Mon–Thu)
+
+Not included:
+- No revisions (or max 1 minor round)
+- No color grading or speed ramping
+- No complex indoor/high-risk chasing
+- Client pays all venue/parking fees
+
+Tap **Watch sample** on the package to see a sample flight. When you pick it in the quote form, **Out-of-Town Luzon**, **Same-Day Rush Edit** and the free teaser are greyed out.
 
 ## Get a price estimate
 
@@ -147,6 +166,7 @@ Your sounds, flight logs and TikTok links only show for visitors after this step
 - **index.html** — the site
 - **log-01.mp4** to **log-04.mp4** — the flight videos
 - **chase-osd.mp4** — the real goggles footage in CHASE mode
+- **outdoor-cine.mp4** — the OUTDOOR mode footage, the Quick-Shot sample and LOG-05
 - **hero.jpg** — the picture behind the headline
 - **og-image.jpg** — the picture shown when your link is shared
 - **flyer.jpg** — the art for the flyer card

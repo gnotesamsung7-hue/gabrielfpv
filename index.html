@@ -108,6 +108,7 @@ p{margin:0}a{color:var(--cy)}
 .hudbar button[aria-pressed=true]{color:#041015;background:var(--cy)}
 #snd{border-left:1px solid #2c3442;border-radius:0 4px 4px 0}#snd[aria-pressed=true]{background:var(--em)}
 .hudbar button[data-mode=chase][aria-pressed=true]{background:var(--am)}
+.hudbar button[data-mode=outdoor][aria-pressed=true]{background:var(--em)}
 .hudcap{font:12px var(--mono);color:var(--mute);margin-top:12px;text-align:center}
 @media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}#top{background:linear-gradient(rgba(9,11,14,.82),rgba(9,11,14,.92)),url(hero.jpg) center/cover no-repeat}}
 @media(max-width:600px){.hl{display:none}}
@@ -124,16 +125,17 @@ p{margin:0}a{color:var(--cy)}
       <button class="btn amb" type="button" id="intro" hidden>Play pilot intro</button>
     </div>
     <div class="stats">
-      <div><b>3</b>AIRFRAMES</div><div><b>4K/60</b>CAPTURE</div><div><b>VLOS</b>+ SPOTTER</div><div><b>₱8,500</b>STARTING RATE</div>
+      <div><b>3</b>AIRFRAMES</div><div><b>4K/60</b>CAPTURE</div><div><b>VLOS</b>+ SPOTTER</div><div><b>₱2,999</b>STARTING RATE</div>
     </div>
   </div>
   <div>
     <div class="hud" id="hud">
       <canvas id="hudc" aria-label="Simulated FPV goggles on-screen display"></canvas>
       <iframe id="hudyt" hidden title="Real FPV goggles footage: cinewhoop fly-through" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-      <video id="hudv" src="chase-osd.mp4" muted loop playsinline preload="metadata" hidden aria-label="Real FPV goggles footage of a car chase in Sports Mode"></video>
+      <video id="hudv" src="chase-osd.mp4" muted loop playsinline preload="metadata" hidden aria-label="Real FPV goggles footage"></video>
       <div class="hudbar" role="group" aria-label="Flight mode">
         <button type="button" data-mode="cine" aria-pressed="true">CINE<span class="hl"> · Indoor Cinewhoop</span></button>
+        <button type="button" data-mode="outdoor" aria-pressed="false">OUTDOOR<span class="hl"> · Cinewhoop</span></button>
         <button type="button" data-mode="chase" aria-pressed="false">CHASE<span class="hl"> · Sports Mode</span></button>
         <button type="button" id="snd" aria-pressed="false">SOUND OFF</button>
       </div>
@@ -200,7 +202,7 @@ p{margin:0}a{color:var(--cy)}
 
 <style>
 #services{background:var(--bg2);border-block:1px solid var(--line)}
-.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px;margin-top:34px;align-items:stretch}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px;margin-top:34px;align-items:stretch}
 .tier{display:flex;flex-direction:column;background:var(--bg)}
 .tier.feat{border-color:var(--cy);box-shadow:0 0 40px rgba(0,240,255,.08)}
 .tier h3{font-size:22px;font-weight:800;margin-top:12px}
@@ -209,6 +211,10 @@ p{margin:0}a{color:var(--cy)}
 .price small{font-size:13px;color:var(--mute);font-weight:400}
 .tier .for{color:var(--mute);font-size:15px}
 .tier ul{list-style:none;padding:0;margin:18px 0 22px;display:grid;gap:9px;font-size:15px}
+.tier ul.no{margin-top:8px}.tier ul.no li{color:var(--mute)}.tier ul.no li::before{content:"✕";color:#ff7a7a}
+.tier .badge{align-self:flex-start}
+.nohead{font:700 12px var(--mono);color:var(--mute);margin-top:-6px}
+.tbtns{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px}.tbtns .btn{margin-top:0}
 .tier li{display:flex;gap:10px}.tier li::before{content:"▸";color:var(--cy);font-family:var(--mono)}
 .tier .btn{margin-top:auto}
 </style>
@@ -332,7 +338,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--cy);outline:none;box-
   <p class="lede">Choose the shoot, location, airframes and add-ons. Copy the brief or send it by email, and Mark will confirm the final quote and date.</p>
   <div class="bk">
     <form class="form card" id="qf" novalidate>
-      <div><label for="q-type">Shoot type</label><select id="q-type"></select></div>
+      <div><label for="q-type">Shoot type</label><select id="q-type"></select><p class="note" id="q-pknote" hidden></p></div>
       <div class="row2">
         <div><label for="q-loc">Location</label><select id="q-loc"></select></div>
         <div><label for="q-pkg">Drone package</label><select id="q-pkg"></select></div>
@@ -487,7 +493,7 @@ const CONFIG = {
   CINE_YOUTUBE: "XGxxfpXm450", // YouTube video shown in CINE mode on your own site ("" = simulator)              // e.g. "bookings@yourdomain.com" — the "Send via Email" button opens a draft to this address
   SITE_URL: "https://gnotesamsung7-hue.github.io/gabrielfpv/",// public link of this site, used for the QR code when the page is shown inside another page
   PRICES: {
-    type:  { indoor: 8500, event: 16500, moto: 24000 },
+    type:  { quick: 2999, indoor: 8500, event: 16500, moto: 24000 },
     loc:   { mm: 0, luzon: 4500 },
     pkg:   { single: 0, dual: 3500, full: 6000 },
     add:   { raw: 2000, rush: 3500, batt: 1500 }
@@ -517,9 +523,14 @@ let LOGS = [
   { id: "LOG-04", cat: "indoor", catL: "INDOOR FLY-THROUGH", title: "Indoor Party Event", loc: "MFI 53rd Alumni Homecoming", drone: "DJI Neo 1", video: "log-04.mp4",
     cam: "4K/60 · D-Cinelike", stab: "Gyroflow, horizon lock on", prof: "cine",
     tele: [["MAX SPD",""],["MAX ALT",""],["AIR TIME",""],["TAKES",""]],
-    shots: [] }
+    shots: [] },
+  { id: "LOG-05", cat: "scenic", catL: "SCENIC / OUTDOOR", title: "Outdoor cinewhoop park flight", loc: "", drone: "", video: "outdoor-cine.mp4", thumb: 20,
+    cam: "", stab: "", prof: "scenic", tele: [["MAX SPD",""],["MAX ALT",""],["AIR TIME",""],["PACKS",""]], shots: [] }
 ];
 const TIERS = [
+  { key: "quick", name: "FPV Quick-Shot Pack", price: CONFIG.PRICES.type.quick, for: "A quick outdoor cinewhoop session near Quezon City, for creators and small businesses on a budget.", sample: "outdoor-cine.mp4",
+    items: ["1.5 hours max on-site (or 3 battery packs)","Raw unedited footage only (or 1 raw 30s uncut fly-through)","Within 10 km of base (Quezon City)","Off-peak hours only (Mon–Thu)"],
+    excl: ["No revisions (or max 1 minor round)","No color grading or speed ramping","No complex indoor/high-risk chasing","Client pays all venue/parking fees"] },
   { key: "indoor", name: "Indoor One-Take Tour", price: CONFIG.PRICES.type.indoor, for: "Cafés, gyms, offices, showrooms and real estate.",
     items: ["Avata 1 or Neo series airframe","Gyroflow-stabilized footage","1 hero reel + raw clips","Pre-flight site walk"] },
   { key: "event", name: "Event & Commercial Half-Day", price: CONFIG.PRICES.type.event, feat: true, for: "Concerts, brand activations, resorts and multi-location shoots.",
@@ -528,7 +539,7 @@ const TIERS = [
     items: ["Dedicated UHF spotter","Sports Mode chase lines, close and steady","Multi-angle cuts","Track-side risk assessment"] }
 ];
 const SEL = {
-  type: [["indoor","Indoor One-Take Tour"],["event","Event & Commercial Half-Day"],["moto","Motorsport & Rally Chase"]],
+  type: [["quick","FPV Quick-Shot Pack"],["indoor","Indoor One-Take Tour"],["event","Event & Commercial Half-Day"],["moto","Motorsport & Rally Chase"]],
   loc:  [["mm","Metro Manila"],["luzon","Out-of-Town Luzon"]],
   pkg:  [["single","Single airframe"],["dual","Dual airframe"],["full","Full fleet (all 3)"]],
   add:  [["raw","Raw Gyroflow Files"],["rush","Same-Day Rush Edit"],["batt","Extra Battery Packs"]]
@@ -552,7 +563,7 @@ function renderLogs() {
   try { applyLinks(); } catch (_) { /* links load later on first run */ }
 }
 renderLogs();
-$("#tiers").innerHTML = TIERS.map(t => `<article class="card tier${t.feat ? " feat" : ""}">${t.feat ? '<span class="badge a">MOST BOOKED</span>' : '<span class="badge">PACKAGE</span>'}<h3>${t.name}</h3><div class="price">${peso(t.price)} <small>starting</small></div>${t.key !== "moto" ? '<span class="badge e tzb">FREE 15-SEC TEASER AVAILABLE</span>' : ""}<p class="for">${t.for}</p><ul>${t.items.map(i => `<li>${i}</li>`).join("")}</ul><a class="btn${t.feat ? " solid" : ""}" href="#book" data-tier="${t.key}">Select package</a></article>`).join("");
+$("#tiers").innerHTML = TIERS.map(t => `<article class="card tier${t.feat ? " feat" : ""}">${t.feat ? '<span class="badge a">MOST BOOKED</span>' : '<span class="badge">PACKAGE</span>'}<h3>${t.name}</h3><div class="price">${peso(t.price)} <small>starting</small></div>${t.key === "indoor" || t.key === "event" ? '<span class="badge e tzb">FREE 15-SEC TEASER AVAILABLE</span>' : ""}<p class="for">${t.for}</p><ul>${t.items.map(i => `<li>${i}</li>`).join("")}</ul>${t.excl ? `<div class="nohead">Not included</div><ul class="no">${t.excl.map(i => `<li>${i}</li>`).join("")}</ul>` : ""}<div class="tbtns">${t.sample ? `<button class="btn amb" type="button" data-sample="${t.sample}">Watch sample</button>` : ""}<a class="btn${t.feat ? " solid" : ""}" href="#book" data-tier="${t.key}">Select package</a></div></article>`).join("");
 $("#yr").textContent = new Date().getFullYear();
 { const nv = $("#logo-v"), fv = $("#logo-f"); fv.poster = nv.poster; fv.src = nv.src;
   for (const vid of [nv, fv]) { if (reduceMotion) { vid.removeAttribute("autoplay"); vid.pause(); } else vid.play().catch(() => {}); } }
@@ -564,6 +575,7 @@ const PROFILES = {
   chase:  { spd: [32, 50], pitch: -14, roll: 28, drain: .02, alt: [1, 4], yaw: 22, grid: 1.2, label: "GABRIELFPV // SPORTS MODE CHASE", c: "#ffaa00" },
   scenic: { spd: [28, 44], pitch: -8, roll: 14, drain: .008, alt: [60, 96], yaw: 9, grid: .55, label: "GABRIELFPV // SCENIC CRUISE", c: "#10b981" }
 };
+PROFILES.outdoor = { ...PROFILES.scenic, spd: [8, 24], alt: [3, 60], label: "GABRIELFPV // OUTDOOR CINEWHOOP" };
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function createHUD(canvas, getProf) {
   const ctx = canvas.getContext("2d");
@@ -679,13 +691,15 @@ function setHeroMode(mode) {
   heroMode = mode;
   document.querySelectorAll(".hudbar button[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.mode === mode)));
   const v = $("#hudv"), yt = $("#hudyt"), id = CONFIG.CINE_YOUTUBE;
-  const chase = mode === "chase", cineYT = !chase && !!id && !framed;  // inside Claude, outside videos are blocked: keep the simulator
-  $("#hud").classList.toggle("feed", chase || cineYT);
-  v.hidden = !chase; yt.hidden = !cineYT; $("#hudc").hidden = chase || cineYT;
-  if (chase && !reduceMotion) v.play().catch(() => {}); else v.pause();
+  const FEEDS = { chase: ["chase-osd.mp4", "Real goggles footage — car chase in Sports Mode."], outdoor: ["outdoor-cine.mp4", "Real goggles footage — outdoor cinewhoop flight."] };
+  const feed = FEEDS[mode], cineYT = mode === "cine" && !!id && !framed;  // inside Claude, outside videos are blocked: keep the simulator
+  $("#hud").classList.toggle("feed", !!feed || cineYT);
+  v.hidden = !feed; yt.hidden = !cineYT; $("#hudc").hidden = !!feed || cineYT;
+  if (feed && v.getAttribute("src") !== feed[0]) v.src = feed[0];
+  if (feed && !reduceMotion) v.play().catch(() => {}); else v.pause();
   const ytSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=${reduceMotion ? 0 : 1}&mute=1&loop=1&playlist=${encodeURIComponent(id)}&controls=0&playsinline=1&rel=0`;
   if (cineYT) { if (yt.getAttribute("src") !== ytSrc) yt.src = ytSrc; } else yt.removeAttribute("src");
-  $("#hudcap").textContent = chase ? "Real goggles footage — car chase in Sports Mode." : cineYT ? "Real goggles footage — cinewhoop fly-through." : "Live goggles OSD simulator — tap CHASE for real goggles footage.";
+  $("#hudcap").textContent = feed ? feed[1] : cineYT ? "Real goggles footage — cinewhoop fly-through." : "Live goggles OSD simulator — tap CHASE for real goggles footage.";
 }
 
 /* ---------- Flight log filter ---------- */
@@ -704,9 +718,16 @@ document.querySelectorAll(".modal").forEach(m => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".modal.open").forEach(closeModal); });
 
+$("#tiers").addEventListener("click", e => {
+  const b = e.target.closest("[data-sample]"); if (!b) return;
+  openLog({ id: "QUICK-SHOT", catL: "PACKAGE SAMPLE", title: "FPV Quick-Shot Pack — sample flight", drone: "", loc: "", cam: "", video: b.dataset.sample, prof: "scenic", tele: [], shots: [] });
+});
 $("#loglist").addEventListener("click", e => {
   const b = e.target.closest("[data-log]"); if (!b) return;
-  const l = LOGS.find(x => x.id === b.dataset.log), m = $("#logm");
+  openLog(LOGS.find(x => x.id === b.dataset.log));
+});
+function openLog(l) {
+  const m = $("#logm");
   $("#lm-id").textContent = `${l.id} · ${l.catL}`;
   $("#lm-t").textContent = l.title || "Untitled flight";
   $("#lm-sub").textContent = [l.drone, l.loc, l.cam].filter(Boolean).join(" — ");
@@ -721,7 +742,7 @@ $("#loglist").addEventListener("click", e => {
   if (hasVid) { vid.src = l.video; $("#lmo").textContent = `GABRIELFPV // ${l.id} FLIGHT FOOTAGE`; if (!reduceMotion) vid.play().catch(() => {}); return; }
   const prof = { ...PROFILES[l.prof], label: `GABRIELFPV // ${l.id} REPLAY` };
   logHud = createHUD($("#lmc"), () => prof);
-});
+}
 
 /* ---------- Quote estimator ---------- */
 $("#q-type").innerHTML = SEL.type.map(([v, t]) => `<option value="${v}">${t} — ${peso(CONFIG.PRICES.type[v])}</option>`).join("");
@@ -750,6 +771,7 @@ function brief(q) {
     `LOCATION : ${label(SEL.loc, q.lc)}`,
     `PACKAGE  : ${label(SEL.pkg, q.pk)}`,
     `ADD-ONS  : ${q.adds.length ? q.adds.map(a => label(SEL.add, a)).join(", ") : "None"}`,
+    ...(q.t === "quick" ? [`TERMS    : ${QUICK_TERMS}`] : []),
     `TEASER   : ${q.teaser ? "YES — free 15-sec teaser first (Metro Manila indoor, one per business, watermarked)" : "No"}`,
     `NOTES    : ${v("#q-notes") || "—"}`,
     "--------------------------------",
@@ -758,8 +780,12 @@ function brief(q) {
     "(Estimate only — final quote after site survey.)"
   ].join("\n");
 }
+const QUICK_TERMS = "Quick-Shot Pack: within 10 km of Quezon City, off-peak Mon–Thu, 1.5 hours max on-site (or 3 battery packs), raw unedited footage only. Client pays all venue/parking fees.";
 function updateQuote() {
-  const tzOk = $("#q-type").value !== "moto" && $("#q-loc").value === "mm", tz = $("#q-teaser");
+  const quick = $("#q-type").value === "quick", luz = $("#q-loc option[value=luzon]"), rush = $("#q-add input[value=rush]");
+  if (quick) { $("#q-loc").value = "mm"; rush.checked = false; }
+  luz.disabled = rush.disabled = quick; $("#q-pknote").hidden = !quick; $("#q-pknote").textContent = QUICK_TERMS;
+  const tzOk = ["indoor", "event"].includes($("#q-type").value) && $("#q-loc").value === "mm", tz = $("#q-teaser");
   tz.disabled = !tzOk; if (!tzOk) tz.checked = false;
   $("#q-tznote").textContent = tzOk ? TEASER_TERMS : "The free teaser is for indoor venues in Metro Manila, so it isn't available for this shoot.";
   const q = quote();
@@ -774,7 +800,7 @@ $("#qf").addEventListener("change", updateQuote);
 $("#qf").addEventListener("submit", e => e.preventDefault());
 const TEASER_TERMS = "Metro Manila indoor venues only · one per business · watermarked; the clean version comes with any paid package.";
 document.querySelectorAll("[data-teaser]").forEach(a => a.addEventListener("click", () => {
-  if ($("#q-type").value === "moto") $("#q-type").value = "indoor";
+  if (!["indoor", "event"].includes($("#q-type").value)) $("#q-type").value = "indoor";
   $("#q-loc").value = "mm"; updateQuote(); $("#q-teaser").checked = true; updateQuote();
 }));
 document.querySelectorAll("[data-tier]").forEach(a => a.addEventListener("click", () => { $("#q-type").value = a.dataset.tier; updateQuote(); }));
