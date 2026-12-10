@@ -24,9 +24,9 @@ Site link: https://gnotesamsung7-hue.github.io/gabrielfpv/
 
 1. Look at the flight screen at the top of the page.
 2. Tap **CINE**. The drone flies slow and smooth.
-3. Tap **CHASE**. The drone flies fast and tilts hard. The colours turn amber.
+3. Tap **CHASE · Sports Mode**. Real goggles footage of a car chase plays, with the real speed, height and battery readout.
 
-The numbers are a demo. They show speed, height, battery, flight time and video signal.
+In CINE, the numbers are a demo. They show speed, height, battery, flight time and video signal.
 
 ## Watch a past flight
 
@@ -146,6 +146,7 @@ Your sounds, flight logs and TikTok links only show for visitors after this step
 
 - **index.html** — the site
 - **log-01.mp4** to **log-04.mp4** — the flight videos
+- **chase-osd.mp4** — the real goggles footage in CHASE mode
 - **hero.jpg** — the picture behind the headline
 - **og-image.jpg** — the picture shown when your link is shared
 - **flyer.jpg** — the art for the flyer card
@@ -162,6 +163,7 @@ Your sounds, flight logs and TikTok links only show for visitors after this step
 
 - If **Send via Email** does nothing, tap **Copy Flight Brief to Clipboard** and paste it into an email.
 - If the copy button says **Copy blocked**, select the text by hand and copy it.
+- If CHASE shows a black screen, check **chase-osd.mp4** is uploaded next to index.html.
 - If a log's video doesn't play, check the file is uploaded next to index.html and its name matches exactly.
 - If you hear no sound, check that **SOUND ON** is green and your phone isn't on silent.
 - If **Record** says the microphone is blocked, allow the mic in your browser settings, or tap **Upload**.

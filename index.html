@@ -100,6 +100,8 @@ p{margin:0}a{color:var(--cy)}
 .stats div{font-size:12px;color:var(--mute)}.stats b{display:block;font-size:20px;color:var(--ink);font-weight:700}
 .hud{position:relative;aspect-ratio:16/11;border:1px solid #2c3442;border-radius:10px;overflow:hidden;background:#05070a;box-shadow:0 0 0 6px #0d1117,0 30px 80px rgba(0,0,0,.6)}
 .hud canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.hud.feed .hudbar{top:10px;bottom:auto}
 .hudbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;background:rgba(5,7,10,.7);border:1px solid #2c3442;border-radius:6px;padding:4px}
 .hudbar button{min-height:40px;padding:6px 14px;background:transparent;border:1px solid transparent;color:var(--mute);font:700 12px var(--mono);border-radius:4px;cursor:pointer;white-space:nowrap}
 .hudbar button[aria-pressed=true]{color:#041015;background:var(--cy)}
@@ -127,13 +129,14 @@ p{margin:0}a{color:var(--cy)}
   <div>
     <div class="hud" id="hud">
       <canvas id="hudc" aria-label="Simulated FPV goggles on-screen display"></canvas>
+      <video id="hudv" src="chase-osd.mp4" muted loop playsinline preload="metadata" hidden aria-label="Real FPV goggles footage of a car chase in Sports Mode"></video>
       <div class="hudbar" role="group" aria-label="Flight mode">
         <button type="button" data-mode="cine" aria-pressed="true">CINE<span class="hl"> · Indoor Cinewhoop</span></button>
-        <button type="button" data-mode="chase" aria-pressed="false">CHASE<span class="hl"> · Manual Acro</span></button>
+        <button type="button" data-mode="chase" aria-pressed="false">CHASE<span class="hl"> · Sports Mode</span></button>
         <button type="button" id="snd" aria-pressed="false">SOUND OFF</button>
       </div>
     </div>
-    <p class="hudcap">Live goggles OSD simulator — switch modes to feel the difference.</p>
+    <p class="hudcap" id="hudcap">Live goggles OSD simulator — tap CHASE for real goggles footage.</p>
   </div>
 </div></header>
 
@@ -555,7 +558,7 @@ if (CONFIG.EMAIL) $("#f-mail").textContent = " · " + CONFIG.EMAIL;
 /* ---------- HUD simulator ---------- */
 const PROFILES = {
   cine:   { spd: [14, 24], pitch: -5, roll: 9, drain: .004, alt: [1.6, 3.2], yaw: 7, grid: .35, label: "GABRIELFPV // CINE-SMOOTH", c: "#00f0ff" },
-  chase:  { spd: [70, 96], pitch: -24, roll: 40, drain: .03, alt: [2, 11], yaw: 26, grid: 1.6, label: "GABRIELFPV // MANUAL ACRO CHASE", c: "#ffaa00" },
+  chase:  { spd: [32, 50], pitch: -14, roll: 28, drain: .02, alt: [1, 4], yaw: 22, grid: 1.2, label: "GABRIELFPV // SPORTS MODE CHASE", c: "#ffaa00" },
   scenic: { spd: [28, 44], pitch: -8, roll: 14, drain: .008, alt: [60, 96], yaw: 9, grid: .55, label: "GABRIELFPV // SCENIC CRUISE", c: "#10b981" }
 };
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -669,6 +672,10 @@ const heroHud = createHUD($("#hudc"), () => PROFILES[heroMode]);
 document.querySelectorAll(".hudbar button[data-mode]").forEach(b => b.addEventListener("click", () => {
   heroMode = b.dataset.mode; sfx("mode");
   document.querySelectorAll(".hudbar button[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  const live = heroMode === "chase", v = $("#hudv");
+  $("#hud").classList.toggle("feed", live); $("#hudc").hidden = live; v.hidden = !live;
+  $("#hudcap").textContent = live ? "Real goggles footage — car chase in Sports Mode." : "Live goggles OSD simulator — tap CHASE for real goggles footage.";
+  if (live && !reduceMotion) v.play().catch(() => {}); else v.pause();
 }));
 
 /* ---------- Flight log filter ---------- */
