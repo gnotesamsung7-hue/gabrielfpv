@@ -101,6 +101,7 @@ p{margin:0}a{color:var(--cy)}
 .hud{position:relative;aspect-ratio:16/11;border:1px solid #2c3442;border-radius:10px;overflow:hidden;background:#05070a;box-shadow:0 0 0 6px #0d1117,0 30px 80px rgba(0,0,0,.6)}
 .hud canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.hud iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 .hud.feed .hudbar{top:10px;bottom:auto}
 .hudbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;background:rgba(5,7,10,.7);border:1px solid #2c3442;border-radius:6px;padding:4px}
 .hudbar button{min-height:40px;padding:6px 14px;background:transparent;border:1px solid transparent;color:var(--mute);font:700 12px var(--mono);border-radius:4px;cursor:pointer;white-space:nowrap}
@@ -129,6 +130,7 @@ p{margin:0}a{color:var(--cy)}
   <div>
     <div class="hud" id="hud">
       <canvas id="hudc" aria-label="Simulated FPV goggles on-screen display"></canvas>
+      <iframe id="hudyt" hidden title="Real FPV goggles footage: cinewhoop fly-through" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
       <video id="hudv" src="chase-osd.mp4" muted loop playsinline preload="metadata" hidden aria-label="Real FPV goggles footage of a car chase in Sports Mode"></video>
       <div class="hudbar" role="group" aria-label="Flight mode">
         <button type="button" data-mode="cine" aria-pressed="true">CINE<span class="hl"> · Indoor Cinewhoop</span></button>
@@ -481,7 +483,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--cy);outline:none;box-
 {
 /* ===== CONFIG — edit these ===== */
 const CONFIG = {
-  EMAIL: "",              // e.g. "bookings@yourdomain.com" — the "Send via Email" button opens a draft to this address
+  EMAIL: "",
+  CINE_YOUTUBE: "XGxxfpXm450", // YouTube video shown in CINE mode on your own site ("" = simulator)              // e.g. "bookings@yourdomain.com" — the "Send via Email" button opens a draft to this address
   SITE_URL: "https://gnotesamsung7-hue.github.io/gabrielfpv/",// public link of this site, used for the QR code when the page is shown inside another page
   PRICES: {
     type:  { indoor: 8500, event: 16500, moto: 24000 },
@@ -670,13 +673,20 @@ function createHUD(canvas, getProf) {
 let heroMode = "cine";
 const heroHud = createHUD($("#hudc"), () => PROFILES[heroMode]);
 document.querySelectorAll(".hudbar button[data-mode]").forEach(b => b.addEventListener("click", () => {
-  heroMode = b.dataset.mode; sfx("mode");
-  document.querySelectorAll(".hudbar button[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-  const live = heroMode === "chase", v = $("#hudv");
-  $("#hud").classList.toggle("feed", live); $("#hudc").hidden = live; v.hidden = !live;
-  $("#hudcap").textContent = live ? "Real goggles footage — car chase in Sports Mode." : "Live goggles OSD simulator — tap CHASE for real goggles footage.";
-  if (live && !reduceMotion) v.play().catch(() => {}); else v.pause();
+  sfx("mode"); setHeroMode(b.dataset.mode);
 }));
+function setHeroMode(mode) {
+  heroMode = mode;
+  document.querySelectorAll(".hudbar button[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.mode === mode)));
+  const v = $("#hudv"), yt = $("#hudyt"), id = CONFIG.CINE_YOUTUBE;
+  const chase = mode === "chase", cineYT = !chase && !!id && !framed;  // inside Claude, outside videos are blocked: keep the simulator
+  $("#hud").classList.toggle("feed", chase || cineYT);
+  v.hidden = !chase; yt.hidden = !cineYT; $("#hudc").hidden = chase || cineYT;
+  if (chase && !reduceMotion) v.play().catch(() => {}); else v.pause();
+  const ytSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=${reduceMotion ? 0 : 1}&mute=1&loop=1&playlist=${encodeURIComponent(id)}&controls=0&playsinline=1&rel=0`;
+  if (cineYT) { if (yt.getAttribute("src") !== ytSrc) yt.src = ytSrc; } else yt.removeAttribute("src");
+  $("#hudcap").textContent = chase ? "Real goggles footage — car chase in Sports Mode." : cineYT ? "Real goggles footage — cinewhoop fly-through." : "Live goggles OSD simulator — tap CHASE for real goggles footage.";
+}
 
 /* ---------- Flight log filter ---------- */
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
@@ -842,6 +852,7 @@ const QR = (() => {
 })();
 
 const framed = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+setHeroMode("cine");
 const defaultUrl = () => (!framed && /^https?:$/.test(location.protocol)) ? location.origin + location.pathname : (CONFIG.SITE_URL || (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : ""));
 let qrSvg = "";
 function renderQR() {

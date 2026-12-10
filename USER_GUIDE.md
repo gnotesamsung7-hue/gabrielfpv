@@ -23,7 +23,7 @@ Site link: https://gnotesamsung7-hue.github.io/gabrielfpv/
 ## Try the goggles flight screen
 
 1. Look at the flight screen at the top of the page.
-2. Tap **CINE**. The drone flies slow and smooth.
+2. Tap **CINE**. Real cinewhoop goggles footage plays from YouTube. (Inside Claude, a simulated goggles screen shows instead.)
 3. Tap **CHASE · Sports Mode**. Real goggles footage of a car chase plays, with the real speed, height and battery readout.
 
 In CINE, the numbers are a demo. They show speed, height, battery, flight time and video signal.
