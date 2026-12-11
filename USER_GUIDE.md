@@ -1,6 +1,6 @@
 # GabrielFPV Website – User Guide
 
-Version 1.7 · 10 December 2026
+Version 1.8 · 12 December 2026
 
 ## What it is
 
@@ -102,14 +102,42 @@ Tap **Watch sample** on the package to see a sample flight. When you pick it in 
 4. A flyer downloads with your logo, name, QR code and the free teaser offer.
 5. Print it at A6 size (about 10 × 14 cm). Scan the printed code once to check it.
 
-## Turn on sounds
+## Skip the start screen
 
-1. On the flight screen, tap **SOUND OFF**. It turns green and says **SOUND ON**.
+When the site opens, a short start screen shows the GabrielFPV logo and flight checks.
+
+- Tap anywhere, or press any key, to skip it.
+- It plays for about 3 seconds on your first visit and after each site update.
+- After that, it lasts about 1 second.
+
+## Change effects and sounds
+
+Tap **FX** at the top of the page. A small panel opens.
+
+- **Effects**: tap **Full**, **Lite** or **Off**.
+  - **Full**: everything moves, with a trail behind the mouse pointer.
+  - **Lite**: calmer. No flicker, no trail, and the 3D drone stays still until you move it.
+  - **Off**: a plain site with no start screen, no special pointer and no 3D drone.
+- **Volume**: drag the slider. Sounds are quiet at first.
+- **Mute sounds**: tick the box to silence all clicks and beeps.
+
+The site remembers your choice next time. If your phone or computer is set to reduce motion, the site starts in **Lite**.
+
+Sounds start after your first tap or key press. Browsers don't allow sound before that.
+
+## Spin the 3D drone
+
+Below the headline is a glowing 3D cinewhoop drone.
+
+- Drag it, or swipe it on a phone, to turn it.
+- Pinch with two fingers to zoom in or out.
+- On a computer, click it once, then scroll to zoom.
+
+## Hear the motor sound
+
+1. On the flight screen, tap **MOTOR OFF**. It turns green and says **MOTOR ON**.
 2. A motor sound plays. It gets higher as the drone goes faster.
-3. Buttons now beep when you switch modes, open a window or copy.
-4. If Mark recorded a welcome message, tap **Play pilot intro** under the headline.
-
-Sound stays off until a visitor turns it on.
+3. If Mark recorded a welcome message, tap **Play pilot intro** under the headline.
 
 ## Open your Studio (for Mark)
 
@@ -164,6 +192,7 @@ Your sounds, flight logs and TikTok links only show for visitors after this step
 ## Files in this repo
 
 - **index.html** — the site
+- **three.min.js** — draws the 3D drone (keep it next to index.html)
 - **log-01.mp4** to **log-04.mp4** — the flight videos
 - **chase-osd.mp4** — the real goggles footage in CHASE mode
 - **outdoor-cine.mp4** — the OUTDOOR mode footage, the Quick-Shot sample and LOG-05
@@ -185,11 +214,13 @@ Your sounds, flight logs and TikTok links only show for visitors after this step
 - If the copy button says **Copy blocked**, select the text by hand and copy it.
 - If CHASE shows a black screen, check **chase-osd.mp4** is uploaded next to index.html.
 - If a log's video doesn't play, check the file is uploaded next to index.html and its name matches exactly.
-- If you hear no sound, check that **SOUND ON** is green and your phone isn't on silent.
+- If you hear no sound, tap **FX** and check **Mute sounds** is not ticked and **Volume** is up. Also check your phone isn't on silent.
+- If the 3D drone doesn't show, check **three.min.js** is uploaded next to index.html, and **FX** is not set to **Off**.
+- If the effects feel too busy, tap **FX**, then **Lite** or **Off**.
 - If **Record** says the microphone is blocked, allow the mic in your browser settings, or tap **Upload**.
 - If your changes don't show, wait a minute and reload. GitHub Pages takes a moment to update.
 - If **Download flyer card** says the flyer art is missing, upload **flyer.jpg** next to index.html.
 
 ## Version
 
-GabrielFPV website version 1.7, 10 December 2026.
+GabrielFPV website version 1.8, 12 December 2026.
