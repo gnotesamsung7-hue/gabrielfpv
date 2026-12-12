@@ -24,10 +24,24 @@ Site link: https://gnotesamsung7-hue.github.io/gabrielfpv/
 
 1. Look at the flight screen at the top of the page.
 2. Tap **CINE**. Real cinewhoop goggles footage plays from YouTube. (Inside Claude, a simulated goggles screen shows instead.)
-3. Tap **OUTDOOR · Cinewhoop**. Real outdoor cinewhoop goggles footage plays.
-4. Tap **CHASE · Sports Mode**. Real goggles footage of a car chase plays, with the real speed, height and battery readout.
+3. Tap **OUTDOOR**. Real outdoor cinewhoop goggles footage plays.
+4. Tap **CHASE**. Real goggles footage of a car chase plays, with the real speed, height and battery readout.
+
+5. Tap **HOLO** to watch the DJI Neo training run (see below).
+
+On very wide screens the buttons also show a short label, like **CHASE · Sports Mode**.
 
 In CINE, the numbers are a demo. They show speed, height, battery, flight time and video signal.
+
+## Watch the DJI Neo training run
+
+1. On the flight screen, tap **HOLO**.
+2. A 3D DJI Neo flies through a neon-green training course. You see it from behind.
+3. It threads each gap in the walls and rings. **GAP 03 CLEARED** shows as it passes.
+4. Every 10 gaps, **LEVEL 01 CLEARED** shows and the Neo flies a little faster.
+5. The box at the bottom shows the **TIME** and how many **GAPS** it has cleared.
+
+The run starts again each time you open the page. If **FX** is set to **Off**, the **HOLO** button is hidden.
 
 ## Watch a past flight
 

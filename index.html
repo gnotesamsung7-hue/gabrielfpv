@@ -179,6 +179,18 @@ html.fxc :is(input:not([type=range]):not([type=checkbox]),textarea,select,[conte
 #snd{border-left:1px solid #2c3442;border-radius:0 4px 4px 0}#snd[aria-pressed=true]{background:var(--em)}
 .hudbar button[data-mode=chase][aria-pressed=true]{background:var(--am)}
 .hudbar button[data-mode=outdoor][aria-pressed=true]{background:var(--em)}
+.hudbar{max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
+html[data-fx=off] .hudbar [data-mode=holo]{display:none}
+.hudbar button{flex:none}
+@media(max-width:1500px){.hl{display:none}}
+.hud.holo .hudbar{top:10px;bottom:auto}
+.hudosd{position:absolute;inset:0;pointer-events:none;font:700 13px var(--mono);letter-spacing:.08em;color:#eafff4;text-shadow:0 0 8px rgba(61,255,176,.8)}
+.ho-top{position:absolute;left:14px;right:14px;top:64px;display:flex;justify-content:space-between;color:#3dffb0}
+.ho-ban{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(16px,3.4vw,26px);font-weight:800;color:#fff;transition:opacity .2s}
+.ho-box{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:grid;grid-template-columns:auto auto;gap:0 12px;padding:6px 12px;background:rgba(2,10,6,.75);border:2px solid #3dffb0;font-size:12px}
+.ho-box b{color:#3dffb0}
+.ho-spd{position:absolute;right:14px;bottom:14px;text-align:right;font-size:11px;color:#3dffb0}
+@media(max-width:480px){.hudbar{gap:2px}.hudbar button{padding:6px 7px}.ho-spd{display:none}.ho-top{top:60px;font-size:11px}}
 .hudcap{font:12px var(--mono);color:var(--mute);margin-top:12px;text-align:center}
 @media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}#top{background:linear-gradient(rgba(9,11,14,.82),rgba(9,11,14,.92)),url(hero.jpg) center/cover no-repeat}}
 @media(max-width:600px){.hl{display:none}}
@@ -202,11 +214,14 @@ html.fxc :is(input:not([type=range]):not([type=checkbox]),textarea,select,[conte
     <div class="hud" id="hud">
       <canvas id="hudc" aria-label="Simulated FPV goggles on-screen display"></canvas>
       <iframe id="hudyt" hidden title="Real FPV goggles footage: cinewhoop fly-through" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      <canvas id="hudh" hidden aria-label="Holographic DJI Neo flying through gaps between obstacles, seen from behind"></canvas>
+      <div class="hudosd" id="hudosd" hidden aria-hidden="true"></div>
       <video id="hudv" src="chase-osd.mp4" muted loop playsinline preload="metadata" hidden aria-label="Real FPV goggles footage"></video>
       <div class="hudbar" role="group" aria-label="Flight mode">
         <button type="button" data-mode="cine" aria-pressed="true">CINE<span class="hl"> · Indoor Cinewhoop</span></button>
         <button type="button" data-mode="outdoor" aria-pressed="false">OUTDOOR<span class="hl"> · Cinewhoop</span></button>
         <button type="button" data-mode="chase" aria-pressed="false">CHASE<span class="hl"> · Sports Mode</span></button>
+        <button type="button" data-mode="holo" aria-pressed="false">HOLO<span class="hl"> · DJI Neo</span></button>
         <button type="button" id="snd" aria-pressed="false">MOTOR OFF</button>
       </div>
     </div>
@@ -781,7 +796,7 @@ function createHUD(canvas, getProf) {
   return { state: s, stop() { running = false; cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); }, redraw: draw };
 }
 
-let heroMode = "cine";
+let heroMode = "cine", flight = null, flightStarting = false;
 const heroHud = createHUD($("#hudc"), () => PROFILES[heroMode]);
 document.querySelectorAll(".hudbar button[data-mode]").forEach(b => b.addEventListener("click", () => {
   sfx("mode"); setHeroMode(b.dataset.mode);
@@ -793,12 +808,15 @@ function setHeroMode(mode) {
   const FEEDS = { chase: ["chase-osd.mp4", "Real goggles footage — car chase in Sports Mode."], outdoor: ["outdoor-cine.mp4", "Real goggles footage — outdoor cinewhoop flight."] };
   const feed = FEEDS[mode], cineYT = mode === "cine" && !!id && !framed;  // inside Claude, outside videos are blocked: keep the simulator
   $("#hud").classList.toggle("feed", !!feed || cineYT);
-  v.hidden = !feed; yt.hidden = !cineYT; $("#hudc").hidden = !!feed || cineYT;
+  const holoOn = mode === "holo";
+  v.hidden = !feed; yt.hidden = !cineYT; $("#hudc").hidden = !!feed || cineYT || holoOn;
+  if (!holoOn) { $("#hudh").hidden = true; $("#hudosd").hidden = true; }
   if (feed && v.getAttribute("src") !== feed[0]) v.src = feed[0];
   if (feed && !reduceMotion) v.play().catch(() => {}); else v.pause();
   const ytSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=${reduceMotion ? 0 : 1}&mute=1&loop=1&playlist=${encodeURIComponent(id)}&controls=0&playsinline=1&rel=0`;
   if (cineYT) { if (yt.getAttribute("src") !== ytSrc) yt.src = ytSrc; } else yt.removeAttribute("src");
-  $("#hudcap").textContent = feed ? feed[1] : cineYT ? "Real goggles footage — cinewhoop fly-through." : "Live goggles OSD simulator — tap CHASE for real goggles footage.";
+  $("#hudcap").textContent = feed ? feed[1] : cineYT ? "Real goggles footage — cinewhoop fly-through." : holoOn ? "Holographic training run: the DJI Neo, seen from behind, threads gaps between obstacles and speeds up each level." : "Live goggles OSD simulator — tap CHASE for real goggles footage.";
+  if (holoOn || flight) flightWake();
 }
 
 /* ---------- Flight log filter ---------- */
@@ -1262,7 +1280,7 @@ function syncFXUI() {
   $("#fxnote").textContent = reduceMotion ? "Your device asks for less motion, so Lite is the default." : "Off gives a plain version with no effects.";
 }
 function setFX(level) { FX.level = level; document.documentElement.dataset.fx = level; saveFX(); syncFXUI(); applyFX(); }
-function applyFX() { applyCursor(); holoWake(); }
+function applyFX() { applyCursor(); holoWake(); if (FX.level === "off" && heroMode === "holo") setHeroMode("cine"); else if (flight) flight.update(); }
 $("#fxbtn").addEventListener("click", e => { const p = $("#fxpanel"); p.hidden = !p.hidden; e.currentTarget.setAttribute("aria-expanded", String(!p.hidden)); });
 document.addEventListener("click", e => { const p = $("#fxpanel"); if (!p.hidden && !e.target.closest("#fxpanel,#fxbtn")) { p.hidden = true; $("#fxbtn").setAttribute("aria-expanded", "false"); } });
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("#fxpanel").hidden) { $("#fxpanel").hidden = true; $("#fxbtn").setAttribute("aria-expanded", "false"); } });
@@ -1363,16 +1381,35 @@ addEventListener("pointerdown", e => {
 applyCursor();
 
 /* holographic cinewhoop (Three.js, loaded only when the section is near and FX is on) */
-let holo = null, threeLoading = false, holoNear = false;
+let holo = null, holoNear = false;
+let threeP = null, neoP = null;
+const loadThree = () => threeP || (threeP = window.THREE ? Promise.resolve() : new Promise((ok, no) => {
+  const s = document.createElement("script"); s.src = "three.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+}));
+/* the model is neo.json next to index.html: a binary STL scan stored as base64. Scaled to 1 unit across. */
+const loadNeo = () => neoP || (neoP = fetch("neo.json").then(res => res.ok ? res.json() : Promise.reject(res.status)).then(j => {
+  const T = THREE, bin = atob(j.stl), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const buf = bytes.buffer, dv = new DataView(buf), n = dv.getUint32(80, true);
+  if (84 + n * 50 !== buf.byteLength) throw "not a binary STL";
+  const pos = new Float32Array(n * 9);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) pos[i * 9 + k] = dv.getFloat32(84 + i * 50 + 12 + k * 4, true);
+  const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+  geo.rotateX(-Math.PI / 2); geo.center(); geo.computeBoundingBox();
+  const sz = geo.boundingBox.getSize(new T.Vector3()), k = 1 / Math.max(sz.x, sz.z); geo.scale(k, k, k);
+  geo.computeVertexNormals();
+  return { geo, edges: new T.EdgesGeometry(geo, 35) };
+}));
+const holoSkin = col => new THREE.ShaderMaterial({
+  uniforms: { c: { value: new THREE.Color(col) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  vertexShader: "varying vec3 n; varying vec3 v; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }",
+  fragmentShader: "uniform vec3 c; varying vec3 n; varying vec3 v; void main(){ float f = pow(1. - abs(dot(normalize(n), normalize(v))), 2.); gl_FragColor = vec4(c * (.05 + .75 * f), 1.); }"
+});
 function holoWake() {
   if (FX.level === "off") { if (holo) holo.update(); return; }
   if (!holoNear) return;
   if (holo) { holo.update(); return; }
-  if (window.THREE) { holoInit(); return; }
-  if (threeLoading) return; threeLoading = true;
-  const s = document.createElement("script"); s.src = "three.min.js";
-  s.onload = holoInit; s.onerror = () => $("#hbox").classList.add("nogl");
-  document.head.appendChild(s);
+  loadThree().then(holoInit, () => $("#hbox").classList.add("nogl"));
 }
 new IntersectionObserver(es => { holoNear = es[0].isIntersecting; holoWake(); }, { rootMargin: "300px" }).observe($("#holo"));
 function holoInit() {
@@ -1384,24 +1421,9 @@ function holoInit() {
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(36, 4 / 3, .1, 100), CY = 0x00f0ff, AM = 0xffaa00;
   const edge = new T.LineBasicMaterial({ color: CY, transparent: true, opacity: .95 });
   const drone = new T.Group(); drone.position.y = .55; sc.add(drone);
-  /* the model is neo.json next to index.html: a binary STL scan stored as base64 */
-  const skin = new T.ShaderMaterial({
-    uniforms: { c: { value: new T.Color(CY) } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
-    vertexShader: "varying vec3 n; varying vec3 v; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }",
-    fragmentShader: "uniform vec3 c; varying vec3 n; varying vec3 v; void main(){ float f = pow(1. - abs(dot(normalize(n), normalize(v))), 2.); gl_FragColor = vec4(c * (.05 + .75 * f), 1.); }"
-  });
-  fetch("neo.json").then(res => res.ok ? res.json() : Promise.reject(res.status)).then(j => {
-    const bin = atob(j.stl), bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const buf = bytes.buffer, dv = new DataView(buf), n = dv.getUint32(80, true);
-    if (84 + n * 50 !== buf.byteLength) throw "not a binary STL";
-    const pos = new Float32Array(n * 9);
-    for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) pos[i * 9 + k] = dv.getFloat32(84 + i * 50 + 12 + k * 4, true);
-    const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.BufferAttribute(pos, 3));
-    geo.rotateX(-Math.PI / 2); geo.center(); geo.computeBoundingBox();
-    const sz = geo.boundingBox.getSize(new T.Vector3()); geo.scale(3.3 / Math.max(sz.x, sz.z), 3.3 / Math.max(sz.x, sz.z), 3.3 / Math.max(sz.x, sz.z));
-    geo.computeVertexNormals();
-    drone.add(new T.Mesh(geo, skin), new T.LineSegments(new T.EdgesGeometry(geo, 35), edge));
+  loadNeo().then(({ geo, edges }) => {
+    const m = new T.Mesh(geo, holoSkin(CY)), l = new T.LineSegments(edges, edge);
+    m.scale.setScalar(3.3); l.scale.setScalar(3.3); drone.add(m, l);
     if (!running) draw();
   }).catch(() => box.classList.add("nogl"));
   const glow = (m, op) => new T.MeshBasicMaterial({ color: m, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
@@ -1447,6 +1469,145 @@ function holoInit() {
   box.addEventListener("wheel", e => { if (!active) return; e.preventDefault(); dist = Math.max(4, Math.min(12, dist * (1 + e.deltaY * .001))); if (!running) draw(); }, { passive: false });
   holo = { update, state: () => ({ yaw, dist, running }) };
   update();
+}
+
+/* ---------- HOLO hero mode: 3rd-person DJI Neo hologram threading gaps ---------- */
+function flightWake() {
+  const on = heroMode === "holo";
+  if (flight) { flight.update(); return; }
+  if (!on || flightStarting) return;
+  flightStarting = true; $("#hudcap").textContent = "Loading the 3D flight…";
+  loadThree().then(loadNeo).then(flightInit).catch(() => { flightStarting = false; $("#hudcap").textContent = "This browser can't show the 3D flight. Try CINE, OUTDOOR or CHASE."; });
+}
+function flightInit({ geo, edges }) {
+  const T = THREE, cv = $("#hudh"), hud = $("#hud"), G = 0x3dffb0, BG = 0x020a06;
+  let r;
+  try { r = new T.WebGLRenderer({ canvas: cv, antialias: true }); } catch (_) { $("#hudcap").textContent = "This browser can't show the 3D flight."; return; }
+  r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setClearColor(BG);
+  const sc = new T.Scene(), cam = new T.PerspectiveCamera(62, 16 / 11, .1, 140);
+  sc.fog = new T.Fog(BG, 16, 60);
+  sc.add(new T.HemisphereLight(0xdfffee, 0x0b2a1a, 1.1)); const sun = new T.DirectionalLight(0xffffff, .9); sun.position.set(3, 6, 4); sc.add(sun);
+  const mat = (col, op, addv) => new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, blending: addv ? T.AdditiveBlending : T.NormalBlending, side: T.DoubleSide });
+  const fillMat = mat(0x0d4a2e, .38), coreMat = mat(G, 1), glowMat = mat(G, .16, true);
+  // merge many boxes into one mesh, so each gate is three draw calls
+  const merge = list => {
+    let n = 0; const flat = list.map(g => { const f = g.toNonIndexed(); g.dispose(); n += f.attributes.position.count; return f; });
+    const p = new Float32Array(n * 3); let o = 0;
+    for (const f of flat) { p.set(f.attributes.position.array, o); o += f.attributes.position.array.length; f.dispose(); }
+    const out = new T.BufferGeometry(); out.setAttribute("position", new T.BufferAttribute(p, 3)); return out;
+  };
+  const cube = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z);
+  // neon edges of a block: 12 bars, thin core plus a wider soft glow
+  const bars = (w, h, d, x, y, z, t, out) => {
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      out.push(cube(w + t, t, t, x, y + a * h / 2, z + b * d / 2));
+      out.push(cube(t, h + t, t, x + a * w / 2, y, z + b * d / 2));
+      out.push(cube(t, t, d + t, x + a * w / 2, y + b * h / 2, z));
+    }
+  };
+  // floor grid and the data wall far behind
+  const grid = new T.GridHelper(90, 90, G, G); grid.material.transparent = true; grid.material.opacity = .18; sc.add(grid);
+  const tc = document.createElement("canvas"); tc.width = 1024; tc.height = 512; const tx = tc.getContext("2d");
+  tx.fillStyle = "#020a06"; tx.fillRect(0, 0, 1024, 512); tx.font = "bold 15px monospace";
+  const words = ["NEO", "GYRO", "VTX", "GAP", "ALT", "SPD", "LOCK", "SYNC", "PATH", "OK", "0x3F", "1080", "TRACK", "ARM", "LINK", "QC"];
+  for (let i = 0; i < 70; i++) {
+    tx.fillStyle = `rgba(61,255,176,${.15 + Math.random() * .35})`;
+    let line = ""; for (let k = 0; k < 6; k++) line += words[(Math.random() * words.length) | 0] + (Math.random() < .5 ? " " : " :: ");
+    tx.fillText(line, (Math.random() * 900) | 0, 8 + i * 7.3);
+  }
+  tx.strokeStyle = "rgba(61,255,176,.35)"; tx.lineWidth = 2;
+  for (let i = 0; i < 12; i++) tx.strokeRect(Math.random() * 900, Math.random() * 440, 60 + Math.random() * 220, 30 + Math.random() * 120);
+  const tex = new T.CanvasTexture(tc); tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  const wall = new T.Mesh(new T.PlaneGeometry(150, 52), new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: .55, fog: false }));
+  wall.position.set(0, 18, -95); sc.add(wall);
+  // the drone: solid, lit Neo scan with faint green outline, standing out from the neon world
+  const drone = new T.Group(), body = new T.Group(); drone.add(body); sc.add(drone);
+  const neo = new T.Mesh(geo, new T.MeshLambertMaterial({ color: 0xb4bcc2 })), outline = new T.LineSegments(edges, new T.LineBasicMaterial({ color: G, transparent: true, opacity: .35 }));
+  neo.scale.setScalar(1.15); outline.scale.setScalar(1.15); body.add(neo, outline);
+  const shadow = new T.Mesh(new T.RingGeometry(.25, .33, 32), mat(G, .55, true)); shadow.rotation.x = -Math.PI / 2; sc.add(shadow);
+  // gates: a block wall with one window, or a neon ring, flanked by towers
+  const SPACE = 11, N = 6, gates = [], rnd = (a, b) => a + Math.random() * (b - a);
+  let lastX = 0, lastY = 2.2;
+  function build(g) {
+    g.obj.children.forEach(m => m.geometry.dispose()); g.obj.clear();
+    g.x = Math.max(-3.2, Math.min(3.2, lastX + rnd(-2.6, 2.6))); g.y = Math.max(1.3, Math.min(3.6, lastY + rnd(-1.4, 1.4)));
+    lastX = g.x; lastY = g.y; g.ring = Math.random() < .3;
+    const fills = [], cores = [], glows = [];
+    const block = (w, h, d, x, y, z) => { fills.push(cube(w, h, d, x, y, z)); bars(w, h, d, x, y, z, .05, cores); bars(w, h, d, x, y, z, .2, glows); };
+    if (g.ring) {
+      cores.push(new T.TorusGeometry(1.25, .05, 8, 48).translate(g.x, g.y, 0)); glows.push(new T.TorusGeometry(1.25, .16, 8, 48).translate(g.x, g.y, 0));
+      if (g.y - 1.25 > .1) block(.5, g.y - 1.25, .5, g.x, (g.y - 1.25) / 2, 0);  // stand under the ring
+    } else {
+      const gw = 2.3, gh = 1.6, d = 1.1, L = g.x - gw / 2, R = g.x + gw / 2, B = g.y - gh / 2, U = g.y + gh / 2, H = U + rnd(.8, 2.2);
+      const column = (x0, w) => { const h = H + rnd(-.6, 1.2); block(w, h, d, x0 + w / 2, h / 2, 0); };
+      for (let x = -7.5; x < L - .05;) { const w = Math.min(rnd(1.4, 2.6), L - x); column(x, w); x += w; }
+      for (let x = R; x < 7.45;) { const w = Math.min(rnd(1.4, 2.6), 7.5 - x); column(x, w); x += w; }
+      if (B > .05) block(gw, B, d, g.x, B / 2, 0);
+      block(gw, H - U, d, g.x, U + (H - U) / 2, 0);
+    }
+    for (const side of [-1, 1]) if (Math.random() < .8) { const h = rnd(2, 9); block(rnd(1.5, 3), h, rnd(1.5, 3), side * rnd(10, 16), h / 2, rnd(-4, 4)); }
+    g.fill = new T.Mesh(merge(fills), fillMat); g.core = new T.Mesh(merge(cores), coreMat); g.glow = new T.Mesh(merge(glows), glowMat);
+    g.obj.add(g.fill, g.glow, g.core);
+  }
+  for (let i = 0; i < N; i++) { const g = { obj: new T.Group(), z: -16 - i * SPACE }; g.obj.position.z = g.z; sc.add(g.obj); build(g); gates.push(g); }
+  const pos = new T.Vector2(0, 2.2), vel = new T.Vector2(), camPos = new T.Vector3(0, 3.2, 4), look = new T.Vector3(), want = new T.Vector3();
+  let speed = 9, level = 1, passed = 0, worst = 0, clock = 0, last = 0, raf = 0, running = false, visible = true, banner = 0, bannerText = "";
+  const osd = $("#hudosd");
+  function size() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  const pad = n => String(n).padStart(2, "0");
+  function frame(dt, t) {
+    clock += dt; grid.position.z = (grid.position.z + speed * dt) % 1; tex.offset.y = (tex.offset.y + dt * .02) % 1;
+    for (const g of gates) {
+      g.z += speed * dt; g.obj.position.z = g.z;
+      if (g.z > 0 && !g.done) {
+        g.done = true; passed++; worst = Math.max(worst, Math.abs(pos.x - g.x), Math.abs(pos.y - g.y) * 1.4);
+        if (passed % 10 === 0) { level++; speed = Math.min(16, speed + 1.2); bannerText = `LEVEL ${pad(level - 1)} CLEARED`; banner = 1.6; }
+        else { bannerText = `GAP ${pad(passed)} CLEARED`; banner = .8; }
+      }
+      if (g.z > 7) { g.z -= N * SPACE; g.obj.position.z = g.z; g.done = false; build(g); }
+    }
+    const next = gates.filter(g => g.z < -.2).sort((a, b) => b.z - a.z)[0];
+    // steer towards the next gap like a spring: the drone banks and climbs through it
+    const k = 20 * (speed / 9) ** 2, c = 8.5 * speed / 9, ax = next ? next.x : 0, ay = next ? next.y : 2.2;
+    vel.x += ((ax - pos.x) * k - vel.x * c) * dt; vel.y += ((ay - pos.y) * k - vel.y * c) * dt;
+    pos.addScaledVector(vel, dt);
+    drone.position.set(pos.x, pos.y, 0);
+    body.rotation.set(-.2 - speed * .01 - vel.y * .05, Math.PI - vel.x * .06, -vel.x * .14, "YXZ");
+    shadow.position.set(pos.x, .02, 0); shadow.scale.setScalar(1 + pos.y * .15);
+    camPos.lerp(want.set(pos.x * .55, pos.y + 1.05, 3.4), 1 - Math.exp(-dt * 4));
+    cam.position.copy(camPos); cam.lookAt(look.set(pos.x * .8, pos.y + .1, -7));
+    glowMat.opacity = FX.level === "full" ? .14 + .05 * Math.sin(t * 2.2) : .16;  // slow pulse, well under 3 a second
+    banner = Math.max(0, banner - dt);
+    if (osd) {
+      const s = clock | 0, cs = (clock * 100 | 0) % 100;
+      osd.innerHTML = `<div class="ho-top"><span>NEO TRAINING // GAP RUN</span><span>LEVEL ${pad(level)}</span></div>` +
+        `<div class="ho-ban" style="opacity:${Math.min(1, banner * 3).toFixed(2)}">${bannerText}</div>` +
+        `<div class="ho-box"><b>TIME</b><span>${pad(s / 60 | 0)}:${pad(s % 60)}:${pad(cs)}</span><b>GAPS</b><span>${String(passed).padStart(3, "0")}</span></div>` +
+        `<div class="ho-spd">SPD ${Math.round(speed * 3.6)} KM/H<br>ALT ${pos.y.toFixed(1)} M</div>`;
+    }
+    r.render(sc, cam);
+  }
+  const loop = now => {
+    if (!running) return;
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    frame(dt, now / 1000); raf = requestAnimationFrame(loop);
+  };
+  function update() {
+    const on = heroMode === "holo" && FX.level !== "off";
+    cv.hidden = !on; osd.hidden = !on; hud.classList.toggle("holo", on);
+    if (on) size();
+    const go = on && visible && !document.hidden && !reduceMotion;
+    if (go && !running) { running = true; last = 0; raf = requestAnimationFrame(loop); }
+    else if (!go && running) { running = false; cancelAnimationFrame(raf); }
+    if (on && !running) frame(0, 0);  // reduce motion: one still frame
+  }
+  new ResizeObserver(() => { size(); if (!running && heroMode === "holo") frame(0, 0); }).observe(hud);
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; update(); }).observe(hud);
+  document.addEventListener("visibilitychange", update);
+  for (let i = 0; i < 40; i++) frame(.03, i * .03);  // start mid-flight
+  passed = 0; worst = 0; clock = 0; banner = 0;
+  flight = { update, state: () => ({ passed, worst, level, running }) };
+  flightStarting = false; setHeroMode(heroMode);
 }
 
 }
