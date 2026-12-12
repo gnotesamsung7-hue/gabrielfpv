@@ -127,11 +127,13 @@ Sounds start after your first tap or key press. Browsers don't allow sound befor
 
 ## Spin the 3D drone
 
-Below the headline is a glowing 3D cinewhoop drone.
+Below the headline is a glowing 3D scan of a DJI Neo drone.
 
 - Drag it, or swipe it on a phone, to turn it.
 - Pinch with two fingers to zoom in or out.
 - On a computer, click it once, then scroll to zoom.
+
+For Mark: to show a different drone, upload its 3D scan as **neo.stl** next to index.html. It must be a binary STL file. Keep it under about 2 MB so phones load it fast.
 
 ## Hear the motor sound
 
@@ -193,6 +195,7 @@ Your sounds, flight logs and TikTok links only show for visitors after this step
 
 - **index.html** — the site
 - **three.min.js** — draws the 3D drone (keep it next to index.html)
+- **neo.stl** — the DJI Neo 3D scan shown in the 3D view
 - **log-01.mp4** to **log-04.mp4** — the flight videos
 - **chase-osd.mp4** — the real goggles footage in CHASE mode
 - **outdoor-cine.mp4** — the OUTDOOR mode footage, the Quick-Shot sample and LOG-05
@@ -215,7 +218,7 @@ Your sounds, flight logs and TikTok links only show for visitors after this step
 - If CHASE shows a black screen, check **chase-osd.mp4** is uploaded next to index.html.
 - If a log's video doesn't play, check the file is uploaded next to index.html and its name matches exactly.
 - If you hear no sound, tap **FX** and check **Mute sounds** is not ticked and **Volume** is up. Also check your phone isn't on silent.
-- If the 3D drone doesn't show, check **three.min.js** is uploaded next to index.html, and **FX** is not set to **Off**.
+- If the 3D drone doesn't show, check **three.min.js** and **neo.stl** are uploaded next to index.html, and **FX** is not set to **Off**.
 - If the effects feel too busy, tap **FX**, then **Lite** or **Off**.
 - If **Record** says the microphone is blocked, allow the mic in your browser settings, or tap **Upload**.
 - If your changes don't show, wait a minute and reload. GitHub Pages takes a moment to update.
