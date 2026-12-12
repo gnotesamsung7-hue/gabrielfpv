@@ -27,7 +27,7 @@ Site link: https://gnotesamsung7-hue.github.io/gabrielfpv/
 3. Tap **OUTDOOR**. Real outdoor cinewhoop goggles footage plays.
 4. Tap **CHASE**. Real goggles footage of a car chase plays, with the real speed, height and battery readout.
 
-5. Tap **HOLO** to watch the DJI Neo training run (see below).
+5. Tap **NEO** or **AVATA** to watch a holographic flight (see below).
 
 On very wide screens the buttons also show a short label, like **CHASE · Sports Mode**.
 
@@ -35,13 +35,23 @@ In CINE, the numbers are a demo. They show speed, height, battery, flight time a
 
 ## Watch the DJI Neo training run
 
-1. On the flight screen, tap **HOLO**.
+1. On the flight screen, tap **NEO**.
 2. A 3D DJI Neo flies through a neon-green training course. You see it from behind.
 3. It threads each gap in the walls and rings. **GAP 03 CLEARED** shows as it passes.
 4. Every 10 gaps, **LEVEL 01 CLEARED** shows and the Neo flies a little faster.
 5. The box at the bottom shows the **TIME** and how many **GAPS** it has cleared.
 
-The run starts again each time you open the page. If **FX** is set to **Off**, the **HOLO** button is hidden.
+The run starts again each time you open the page. If **FX** is set to **Off**, the **NEO** and **AVATA** buttons are hidden.
+
+## Watch the DJI Avata drift chase
+
+1. On the flight screen, tap **AVATA**.
+2. A 3D DJI Avata follows two cars drifting around a neon course. You see it from behind.
+3. **TANDEM DRIFT** shows when the cars slide into a corner. Tyre smoke trails behind them.
+4. The box at the bottom shows the **TIME** and the biggest recent **DRIFT** angle.
+5. After each full lap, **LAP 01 CLEARED** shows.
+
+The Avata scan had no propeller blades, so the spinning props on it are drawn in.
 
 ## Watch a past flight
 
@@ -151,7 +161,7 @@ For Mark: to show a different drone, ask Claude to turn its 3D scan (STL file) i
 
 ## Hear the motor sound
 
-1. On the flight screen, tap **MOTOR OFF**. It turns green and says **MOTOR ON**.
+1. On the flight screen, tap **MOTOR OFF**. It turns green and says **MOTOR ON**. On a phone, it shows **♪ OFF** and **♪ ON**.
 2. A motor sound plays. It gets higher as the drone goes faster.
 3. If Mark recorded a welcome message, tap **Play pilot intro** under the headline.
 
@@ -209,7 +219,8 @@ Your sounds, flight logs and TikTok links only show for visitors after this step
 
 - **index.html** — the site
 - **three.min.js** — draws the 3D drone (keep it next to index.html)
-- **neo.json** — the DJI Neo 3D scan shown in the 3D view
+- **neo.json** — the DJI Neo 3D scan shown in the 3D view and the NEO run
+- **avata.json** — the DJI Avata 3D scan shown in the AVATA drift chase
 - **log-01.mp4** to **log-04.mp4** — the flight videos
 - **chase-osd.mp4** — the real goggles footage in CHASE mode
 - **outdoor-cine.mp4** — the OUTDOOR mode footage, the Quick-Shot sample and LOG-05
@@ -232,7 +243,7 @@ Your sounds, flight logs and TikTok links only show for visitors after this step
 - If CHASE shows a black screen, check **chase-osd.mp4** is uploaded next to index.html.
 - If a log's video doesn't play, check the file is uploaded next to index.html and its name matches exactly.
 - If you hear no sound, tap **FX** and check **Mute sounds** is not ticked and **Volume** is up. Also check your phone isn't on silent.
-- If the 3D drone doesn't show, check **three.min.js** and **neo.json** are uploaded next to index.html, and **FX** is not set to **Off**.
+- If the 3D drone doesn't show, check **three.min.js**, **neo.json** and **avata.json** are uploaded next to index.html, and **FX** is not set to **Off**.
 - If the effects feel too busy, tap **FX**, then **Lite** or **Off**.
 - If **Record** says the microphone is blocked, allow the mic in your browser settings, or tap **Upload**.
 - If your changes don't show, wait a minute and reload. GitHub Pages takes a moment to update.
