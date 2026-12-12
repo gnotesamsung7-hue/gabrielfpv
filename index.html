@@ -1386,20 +1386,39 @@ let threeP = null, neoP = null;
 const loadThree = () => threeP || (threeP = window.THREE ? Promise.resolve() : new Promise((ok, no) => {
   const s = document.createElement("script"); s.src = "three.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s);
 }));
-/* the model is neo.json next to index.html: a binary STL scan stored as base64. Scaled to 1 unit across. */
-const loadNeo = () => neoP || (neoP = fetch("neo.json").then(res => res.ok ? res.json() : Promise.reject(res.status)).then(j => {
-  const T = THREE, bin = atob(j.stl), bytes = new Uint8Array(bin.length);
+/* the model is neo.json next to index.html: the scan's body and its 4 propellers, each a binary STL stored as base64.
+   Scaled to 1 unit across. Each prop carries its pivot (the motor hub) and spin direction. */
+const stlGeo = b64 => {
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const buf = bytes.buffer, dv = new DataView(buf), n = dv.getUint32(80, true);
-  if (84 + n * 50 !== buf.byteLength) throw "not a binary STL";
+  const dv = new DataView(bytes.buffer), n = dv.getUint32(80, true);
+  if (84 + n * 50 !== bytes.length) throw "not a binary STL";
   const pos = new Float32Array(n * 9);
   for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) pos[i * 9 + k] = dv.getFloat32(84 + i * 50 + 12 + k * 4, true);
-  const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.BufferAttribute(pos, 3));
-  geo.rotateX(-Math.PI / 2); geo.center(); geo.computeBoundingBox();
-  const sz = geo.boundingBox.getSize(new T.Vector3()), k = 1 / Math.max(sz.x, sz.z); geo.scale(k, k, k);
-  geo.computeVertexNormals();
-  return { geo, edges: new T.EdgesGeometry(geo, 35) };
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.rotateX(-Math.PI / 2); return geo;
+};
+const loadNeo = () => neoP || (neoP = fetch("neo.json").then(res => res.ok ? res.json() : Promise.reject(res.status)).then(j => {
+  const T = THREE, body = stlGeo(j.stl); body.computeBoundingBox();
+  const mid = body.boundingBox.getCenter(new T.Vector3()), sz = body.boundingBox.getSize(new T.Vector3()), k = 1 / Math.max(sz.x, sz.z);
+  const fit = g => { g.translate(-mid.x, -mid.y, -mid.z); g.scale(k, k, k); g.computeVertexNormals(); return g; };
+  const parts = [{ geo: fit(body), pivot: null, dir: 0 }];
+  for (const p of j.props || []) {
+    const pivot = new T.Vector3(p.c[0], p.c[2], -p.c[1]).sub(mid).multiplyScalar(k), geo = fit(stlGeo(p.stl));
+    geo.translate(-pivot.x, -pivot.y, -pivot.z); parts.push({ geo, pivot, dir: p.dir || 1 });
+  }
+  parts.forEach(p => { p.edges = new T.EdgesGeometry(p.geo, 35); });
+  return parts;
 }));
+/* one Neo: a group scaled to size, with its spinning props listed so a scene can turn them */
+const buildNeo = (parts, surface, line, size) => {
+  const T = THREE, g = new T.Group(), props = []; g.scale.setScalar(size);
+  for (const p of parts) {
+    const holder = p.pivot ? new T.Group() : g;
+    holder.add(new T.Mesh(p.geo, surface), new T.LineSegments(p.edges, line));
+    if (p.pivot) { holder.position.copy(p.pivot); g.add(holder); props.push({ obj: holder, dir: p.dir }); }
+  }
+  return { group: g, props, spin(rate, dt) { for (const p of props) p.obj.rotation.y += p.dir * rate * dt; } };
+};
 const holoSkin = col => new THREE.ShaderMaterial({
   uniforms: { c: { value: new THREE.Color(col) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   vertexShader: "varying vec3 n; varying vec3 v; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }",
@@ -1421,9 +1440,9 @@ function holoInit() {
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(36, 4 / 3, .1, 100), CY = 0x00f0ff, AM = 0xffaa00;
   const edge = new T.LineBasicMaterial({ color: CY, transparent: true, opacity: .95 });
   const drone = new T.Group(); drone.position.y = .55; sc.add(drone);
-  loadNeo().then(({ geo, edges }) => {
-    const m = new T.Mesh(geo, holoSkin(CY)), l = new T.LineSegments(edges, edge);
-    m.scale.setScalar(3.3); l.scale.setScalar(3.3); drone.add(m, l);
+  let neo = null;
+  loadNeo().then(parts => {
+    neo = buildNeo(parts, holoSkin(CY), edge, 3.3); drone.add(neo.group);
     if (!running) draw();
   }).catch(() => box.classList.add("nogl"));
   const glow = (m, op) => new T.MeshBasicMaterial({ color: m, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
@@ -1443,6 +1462,7 @@ function holoInit() {
     const dt = Math.min(.05, (now - (last || now)) / 1000), full = FX.level === "full"; last = now; t += dt;
     if (full && !pts.size) yaw += dt * .35;
     drone.position.y = .55 + (full ? Math.sin(t * 1.2) * .06 : 0);
+    if (neo && full) neo.spin(14, dt);
     edge.opacity = full ? .84 + .1 * Math.sin(t * 2.1) + .05 * Math.sin(t * 5.3) : .95;  // soft shimmer, well under 3 changes a second
     draw(); raf = requestAnimationFrame(loop);
   };
@@ -1479,7 +1499,7 @@ function flightWake() {
   flightStarting = true; $("#hudcap").textContent = "Loading the 3D flight…";
   loadThree().then(loadNeo).then(flightInit).catch(() => { flightStarting = false; $("#hudcap").textContent = "This browser can't show the 3D flight. Try CINE, OUTDOOR or CHASE."; });
 }
-function flightInit({ geo, edges }) {
+function flightInit(parts) {
   const T = THREE, cv = $("#hudh"), hud = $("#hud"), G = 0x3dffb0, BG = 0x020a06;
   let r;
   try { r = new T.WebGLRenderer({ canvas: cv, antialias: true }); } catch (_) { $("#hudcap").textContent = "This browser can't show the 3D flight."; return; }
@@ -1522,8 +1542,8 @@ function flightInit({ geo, edges }) {
   wall.position.set(0, 18, -95); sc.add(wall);
   // the drone: solid, lit Neo scan with faint green outline, standing out from the neon world
   const drone = new T.Group(), body = new T.Group(); drone.add(body); sc.add(drone);
-  const neo = new T.Mesh(geo, new T.MeshLambertMaterial({ color: 0xb4bcc2 })), outline = new T.LineSegments(edges, new T.LineBasicMaterial({ color: G, transparent: true, opacity: .35 }));
-  neo.scale.setScalar(1.15); outline.scale.setScalar(1.15); body.add(neo, outline);
+  const neo = buildNeo(parts, new T.MeshLambertMaterial({ color: 0xb4bcc2 }), new T.LineBasicMaterial({ color: G, transparent: true, opacity: .35 }), 1.15);
+  body.add(neo.group);
   const shadow = new T.Mesh(new T.RingGeometry(.25, .33, 32), mat(G, .55, true)); shadow.rotation.x = -Math.PI / 2; sc.add(shadow);
   // gates: a block wall with one window, or a neon ring, flanked by towers
   const SPACE = 11, N = 6, gates = [], rnd = (a, b) => a + Math.random() * (b - a);
@@ -1573,6 +1593,7 @@ function flightInit({ geo, edges }) {
     pos.addScaledVector(vel, dt);
     drone.position.set(pos.x, pos.y, 0);
     body.rotation.set(-.2 - speed * .01 - vel.y * .05, Math.PI - vel.x * .06, -vel.x * .14, "YXZ");
+    neo.spin(26, dt);
     shadow.position.set(pos.x, .02, 0); shadow.scale.setScalar(1 + pos.y * .15);
     camPos.lerp(want.set(pos.x * .55, pos.y + 1.05, 3.4), 1 - Math.exp(-dt * 4));
     cam.position.copy(camPos); cam.lookAt(look.set(pos.x * .8, pos.y + .1, -7));

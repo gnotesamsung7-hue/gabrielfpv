@@ -141,7 +141,7 @@ Sounds start after your first tap or key press. Browsers don't allow sound befor
 
 ## Spin the 3D drone
 
-Below the headline is a glowing 3D scan of a DJI Neo drone.
+Below the headline is a glowing 3D scan of a DJI Neo drone. With effects on **Full**, its propellers spin.
 
 - Drag it, or swipe it on a phone, to turn it.
 - Pinch with two fingers to zoom in or out.
